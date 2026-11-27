@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>INKPACT Artwork Approval Portal</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root{--ink:#171717;--muted:#667085;--line:#e8eaed;--cyan:#00AEEF;--magenta:#EC008C;--yellow:#FFF200;--black:#171717;--bg:#f7f8fa}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    .top{height:8px;background:linear-gradient(90deg,var(--cyan) 0 25%,#fff 25% 33%,var(--magenta) 33% 58%,#fff 58% 66%,var(--yellow) 66% 88%,var(--black) 88% 100%)}
+    .wrap{max-width:1100px;margin:32px auto;padding:0 18px 50px}
+    .brand{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+    .logo{font-size:26px;font-weight:900;letter-spacing:2px;color:#18232d}.logo span{color:var(--cyan)}
+    .tag{font-size:11px;letter-spacing:2px;color:#7b8791}
+    .hero{background:linear-gradient(115deg,#eaf8fd,#fff 48%,#fff5fa 78%,#fffdeb);border:1px solid #edf0f2;border-radius:20px;padding:25px 28px;margin-bottom:20px}
+    h1{font-size:25px;margin:0 0 5px}h2{font-size:18px;margin:0 0 16px}p{margin:5px 0;color:var(--muted)}
+    .panel{background:white;border:1px solid var(--line);border-radius:16px;padding:22px;margin:16px 0;box-shadow:0 5px 18px #1c34400a}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    label{display:block;font-size:13px;font-weight:700;margin-bottom:6px;color:#36434e}
+    input,select,textarea{width:100%;border:1px solid #dce2e7;border-radius:10px;padding:11px 12px;font:inherit;background:#fff;color:var(--ink);outline:none}
+    input:focus,select:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #00AEEF20}
+    textarea{min-height:86px;resize:vertical}.field{min-width:0}.full{grid-column:1/-1}
+    .hint{font-size:12px;color:#7b8791;margin-top:5px}
+    button,.button{border:0;border-radius:10px;padding:12px 17px;font-weight:700;cursor:pointer;font-size:13px;letter-spacing:.3px}
+    .primary{background:#17232e;color:#fff}.primary:hover{background:#2b3b49}.secondary{background:#eafaff;color:#147d91}.danger{background:#fff0f4;color:#b53b68}.light{background:#f0f3f6;color:#35424c}
+    button:disabled{opacity:.55;cursor:wait}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+    .notice{padding:12px 14px;border-radius:10px;background:#f0f9fb;color:#176879;margin:12px 0;display:none;white-space:pre-wrap}
+    .error{background:#fff1f2;color:#a52d42}.success{background:#effaf2;color:#236c3c}
+    .linkbox{overflow-wrap:anywhere;background:#f5f7f9;border:1px dashed #cad3da;border-radius:10px;padding:12px;margin-top:10px}
+    .tabs{display:flex;gap:8px;margin:18px 0}.tab{background:#edf1f4;color:#50606d}.tab.active{background:#17232e;color:#fff}
+    .tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:700px}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);font-size:13px}th{color:#71808c;font-size:11px;text-transform:uppercase;letter-spacing:.7px}
+    .pill{display:inline-block;border-radius:20px;padding:4px 9px;background:#eef3f6;font-size:11px;font-weight:700}.pill.approved{background:#eaf8ee;color:#287344}.pill.revision{background:#fff3e5;color:#94601c}
+    .hidden{display:none!important}.preview{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}.filetile{border:1px solid var(--line);border-radius:12px;padding:12px;max-width:220px;font-size:12px}.filetile img{max-width:190px;max-height:150px;display:block;object-fit:contain;margin-bottom:8px}
+    .client-file{border:1px solid var(--line);padding:16px;border-radius:14px;margin:14px 0;display:block;background:#fff}
+    .client-file-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+    .artwork-viewer{position:relative;width:100%;min-height:260px;max-height:760px;overflow:auto;border:1px solid #e3e8ed;border-radius:10px;background:#eef1f4;display:flex;align-items:center;justify-content:center;padding:12px}
+    .artwork-viewer img{display:block;max-width:100%;height:auto;max-height:700px;object-fit:contain;transform-origin:center center;transition:transform .15s ease;user-select:none;-webkit-user-drag:none}
+    .artwork-viewer.pdf-viewer{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:12px}
+    .pdf-page{display:block;width:100%;height:auto;background:#fff;box-shadow:0 2px 8px #0000001a}
+    .zoom-tools{display:flex;justify-content:flex-end;gap:7px;margin:0 0 8px}.zoom-tools button{padding:8px 12px}
+    .viewer-loading{color:#687582;padding:35px;text-align:center}
+    .link-progress{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fbfcfd}
+    .progress-top{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px;font-size:13px}
+    .progress-track{height:10px;background:#e9edf0;border-radius:20px;overflow:hidden}
+    .progress-fill{height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--magenta),var(--yellow));border-radius:20px;transition:width .35s ease}
+    .client-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.client-actions button{flex:1;min-width:180px}
+    .checkline{display:flex;align-items:flex-start;gap:9px;margin:14px 0}.checkline input{width:auto;margin-top:4px}
+    .footer{text-align:center;color:#98a2aa;font-size:11px;margin-top:28px}
+    @media(max-width:650px){.grid{grid-template-columns:1fr}.wrap{margin:20px auto}.panel{padding:17px}.hero{padding:20px}.client-actions{flex-direction:column}.brand{margin-bottom:16px}}
+  </style>
+</head>
+<body>
+<div class="top"></div>
+<div class="wrap">
+  <div class="brand"><div class="logo">INK<span>PACT</span></div><div class="tag">ARTWORK APPROVAL PORTAL</div></div>
+
+  <main id="internalView">
+    <section class="hero">
+      <h1>Artwork approval, made simple.</h1>
+      <p>Upload artwork, share a secure review link and keep every job organised in one place.</p>
+    </section>
+
+    <div class="panel">
+      <h2>Staff access</h2>
+      <div class="grid">
+        <div class="field"><label for="pin">Staff PIN</label><input id="pin" type="password" placeholder="Enter your staff PIN" autocomplete="off"></div>
+        <div class="field" style="display:flex;align-items:end"><button class="primary" onclick="loadJobs()">OPEN JOB DASHBOARD</button></div>
+      </div>
+      <div id="adminMsg" class="notice"></div>
+    </div>
+
+    <div id="staffArea" class="hidden">
+      <div class="tabs"><button class="tab active" id="tabNew" onclick="showTab('new')">NEW APPROVAL</button><button class="tab" id="tabJobs" onclick="showTab('jobs')">JOBS OVERVIEW</button></div>
+
+      <section id="newJob" class="panel">
+        <h2>Create a client approval</h2>
+        <div class="grid">
+          <div class="field"><label>Client name *</label><input id="clientName"></div>
+          <div class="field"><label>Client email *</label><input id="clientEmail" type="email"></div>
+          <div class="field"><label>Company name</label><input id="company"></div>
+          <div class="field"><label>Job reference *</label><input id="jobRef"></div>
+          <div class="field"><label>Project title *</label><input id="projectTitle"></div>
+          <div class="field"><label>Artwork type</label><select id="artworkType"><option>Print artwork</option><option>Signage</option><option>Branding</option><option>Packaging</option><option>Digital artwork</option><option>Other</option></select></div>
+          <div class="field full"><label>Short description</label><textarea id="description"></textarea></div>
+          <div class="field full"><label>Instructions for the client</label><textarea id="instructions" placeholder="Please check spelling, colours, layout, sizes and all supplied details."></textarea></div>
+          <div class="field"><label>Optional approval deadline</label><input id="deadline" type="date"></div>
+          <div class="field"><label>Artwork files * (PDF, PNG, JPG/JPEG)</label><input id="artFiles" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" multiple><div class="hint">Maximum 5 files, 8 MB each.</div></div>
+          <div class="field full"><div id="filePreview" class="preview"></div></div>
+        </div>
+        <div class="actions"><button class="primary" id="createBtn" onclick="createApproval()">GENERATE CLIENT APPROVAL LINK</button></div>
+        <div id="linkProgress" class="link-progress hidden" aria-live="polite">
+          <div class="progress-top"><strong id="progressLabel">Preparing artwork…</strong><strong id="progressPercent">0%</strong></div>
+          <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+          <div class="hint">Please keep this page open while the artwork is saved to Google Drive.</div>
+        </div>
+        <div id="createMsg" class="notice"></div>
+        <div id="generatedLink" class="hidden">
+          <label>Client approval link</label><div id="linkText" class="linkbox"></div>
+          <div class="actions"><button class="secondary" onclick="copyLink()">COPY LINK</button><button class="secondary" onclick="shareWhatsApp()">SHARE VIA WHATSAPP</button></div>
+        </div>
+      </section>
+
+      <section id="jobsPanel" class="panel hidden">
+        <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+          <h2>Jobs overview</h2><button class="light" onclick="loadJobs()">REFRESH</button>
+        </div>
+        <input id="searchJobs" placeholder="Search client, project or reference..." oninput="renderJobs()">
+        <div class="tablewrap"><table><thead><tr><th>Client / Project</th><th>Reference</th><th>Created</th><th>Version</th><th>Status</th><th>Actions</th></tr></thead><tbody id="jobsBody"></tbody></table></div>
+      </section>
+
+      <section id="revisionPanel" class="panel hidden">
+        <h2>Upload revised artwork</h2><p id="revisionFor"></p>
+        <input type="hidden" id="revisionJobId">
+        <div class="grid">
+          <div class="field full"><label>Revision notes</label><textarea id="revisionNotes" placeholder="Briefly describe what has changed."></textarea></div>
+          <div class="field full"><label>Revised files (PDF, PNG, JPG/JPEG)</label><input id="revisionFiles" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" multiple><div class="hint">Maximum 5 files, 8 MB each. Earlier versions are kept in the job's Revisions folder in Drive.</div></div>
+        </div>
+        <div class="actions"><button class="primary" id="revisionBtn" onclick="sendRevision()">UPLOAD REVISION &amp; GENERATE NEW LINK</button><button class="light" onclick="closeRevision()">CANCEL</button></div>
+        <div id="revisionMsg" class="notice"></div>
+        <div id="revisionLink" class="hidden"></div>
+      </section>
+    </div>
+  </main>
+
+  <main id="clientView" class="hidden">
+    <section class="hero">
+      <h1>Artwork review</h1>
+      <p>Please review the artwork carefully before approving it for production.</p>
+    </section>
+    <section class="panel">
+      <div id="clientDetails"></div>
+      <div id="clientFiles"></div>
+      <div id="clientStatus" class="notice"></div>
+      <div class="client-actions" id="clientChoice">
+        <button class="primary" onclick="showClientForm('approve')">APPROVE ARTWORK</button>
+        <button class="danger" onclick="showClientForm('revision')">REQUEST CHANGES</button>
+      </div>
+    </section>
+    <section class="panel hidden" id="clientFormPanel">
+      <h2 id="clientFormTitle"></h2>
+      <div id="approvalFields">
+        <div class="grid">
+          <div class="field"><label>Full name *</label><input id="approvalName"></div>
+          <div class="field"><label>Email address *</label><input id="approvalEmail" type="email"></div>
+          <div class="field full"><label>Additional comments (optional)</label><textarea id="approvalComments"></textarea></div>
+        </div>
+        <label class="checkline"><input type="checkbox" id="approvalCheck"><span>I confirm that I have reviewed the displayed artwork and approve this exact version for production.</span></label>
+      </div>
+      <div id="revisionFields" class="hidden"><label>What needs to be changed? *</label><textarea id="clientFeedback" placeholder="Please describe the corrections required..."></textarea></div>
+      <div class="actions"><button class="primary" id="clientSubmit" onclick="submitClientForm()">SUBMIT</button><button class="light" onclick="cancelClientForm()">CANCEL</button></div>
+      <div id="clientFormMsg" class="notice"></div>
+    </section>
+  </main>
+  <div class="footer">INKPACT · Artwork Approval Portal</div>
+</div>
+
+<script>
+// The token is injected by the server (letters/digits only). The URL fallback is kept for safety.
+const CLIENT_TOKEN = (<?!= JSON.stringify(clientToken) ?> || new URLSearchParams(window.location.search).get('token') || '').trim();
+let jobs = [], currentLink = '', currentMode = '';
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+function showNotice(id, msg, type) {
+  const el = document.getElementById(id); el.className = 'notice ' + (type || ''); el.textContent = msg; el.style.display = 'block';
+}
+function hideNotice(id) { document.getElementById(id).style.display = 'none'; }
+function val(id) { return document.getElementById(id).value.trim(); }
+function pin() { return val('pin'); }
+function callServer(fn, args, onSuccess, onFailure) {
+  google.script.run
+    .withSuccessHandler(onSuccess)
+    .withFailureHandler(e => onFailure((e && e.message) || String(e)))
+    [fn](...args);
+}
+function fileMime(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (ext === 'pdf') return 'application/pdf';
+  if (ext === 'png') return 'image/png';
+  if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg';
+  throw new Error('Only PDF, PNG and JPG/JPEG files are allowed.');
+}
+function validateSelectedFiles(input) {
+  const files = Array.from(input.files || []);
+  if (!files.length) throw new Error('Please select at least one artwork file.');
+  if (files.length > 5) throw new Error('Maximum 5 files per upload.');
+  files.forEach(f => { fileMime(f); if (f.size > 8 * 1024 * 1024) throw new Error(f.name + ' exceeds 8 MB.'); });
+  return files;
+}
+function readBase64(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1] || '');
+    r.onerror = () => reject(new Error('Could not read ' + file.name + '.'));
+    r.readAsDataURL(file);
+  });
+}
+async function uploadOneFile(file) {
+  const b64 = await readBase64(file);
+  return new Promise((resolve, reject) => {
+    callServer('uploadArtworkFile', [pin(), file.name, fileMime(file), b64],
+      r => r && r.id ? resolve(r) : reject(new Error('Upload failed for ' + file.name + '. Please try again.')),
+      msg => reject(new Error(msg)));
+  });
+}
+async function uploadArtworkFiles(files, onProgress) {
+  const uploaded = [];
+  for (let i = 0; i < files.length; i++) {
+    onProgress(i, files.length);
+    uploaded.push(await uploadOneFile(files[i]));
+  }
+  onProgress(files.length, files.length);
+  return uploaded;
+}
+
+document.getElementById('artFiles').addEventListener('change', e => {
+  const box = document.getElementById('filePreview'); box.innerHTML = '';
+  Array.from(e.target.files || []).forEach(f => {
+    const tile = document.createElement('div'); tile.className = 'filetile';
+    if (f.type.startsWith('image/')) { const img = document.createElement('img'); img.src = URL.createObjectURL(f); tile.appendChild(img); }
+    const name = document.createElement('div'); name.textContent = f.name; tile.appendChild(name); box.appendChild(tile);
+  });
+});
+
+/* ---------- Staff: create approval ---------- */
+async function createApproval() {
+  hideNotice('createMsg');
+  const btn = document.getElementById('createBtn'), progress = document.getElementById('linkProgress');
+  const fill = document.getElementById('progressFill'), pct = document.getElementById('progressPercent'), label = document.getElementById('progressLabel');
+  const paint = (n, text) => { const v = Math.max(0, Math.min(100, Math.round(n))); fill.style.width = v + '%'; pct.textContent = v + '%'; label.textContent = text; };
+  const fail = msg => { progress.classList.add('hidden'); btn.disabled = false; showNotice('createMsg', msg, 'error'); };
+  try {
+    if (!pin()) throw new Error('Enter your staff PIN first.');
+    if (!val('clientName') || !val('clientEmail') || !val('jobRef') || !val('projectTitle')) throw new Error('Please complete all required fields marked *.');
+    const files = validateSelectedFiles(document.getElementById('artFiles'));
+    btn.disabled = true; progress.classList.remove('hidden');
+    paint(3, 'Preparing upload…');
+    const uploaded = await uploadArtworkFiles(files, (done, total) => paint(5 + (done / total) * 80, done < total ? 'Saving file ' + (done + 1) + ' of ' + total + ' to Google Drive…' : 'Files saved'));
+    paint(90, 'Creating job and secure link…');
+    const data = {pin: pin(), clientName: val('clientName'), clientEmail: val('clientEmail'), company: val('company'), jobRef: val('jobRef'), projectTitle: val('projectTitle'), artworkType: val('artworkType'), description: val('description'), instructions: val('instructions'), deadline: val('deadline'), files: uploaded};
+    callServer('createJob', [data], res => {
+      if (!res || !res.link) { fail('The job was not saved correctly. Please try again.'); return; }
+      paint(100, 'Approval link created'); btn.disabled = false;
+      currentLink = res.link;
+      document.getElementById('linkText').textContent = res.link;
+      document.getElementById('generatedLink').classList.remove('hidden');
+      document.getElementById('artFiles').value = ''; document.getElementById('filePreview').innerHTML = '';
+      showNotice('createMsg', 'Job created successfully. The artwork is saved in Google Drive. Share the secure link with your client.', 'success');
+      loadJobs();
+    }, fail);
+  } catch (e) { fail(e.message || String(e)); }
+}
+
+function copyLink() {
+  if (!currentLink) return;
+  navigator.clipboard.writeText(currentLink)
+    .then(() => showNotice('createMsg', 'Link copied to clipboard.', 'success'))
+    .catch(() => showNotice('createMsg', 'Copy failed. Please select and copy the link above.', 'error'));
+}
+function shareWhatsApp() {
+  if (currentLink) window.open('https://wa.me/?text=' + encodeURIComponent('Please review and approve your artwork using this secure INKPACT link: ' + currentLink), '_blank');
+}
+
+/* ---------- Staff: jobs ---------- */
+function loadJobs() {
+  if (!pin()) { showNotice('adminMsg', 'Enter your staff PIN first.', 'error'); return; }
+  callServer('getAdminJobs', [pin()], res => {
+    jobs = Array.isArray(res) ? res : [];
+    document.getElementById('staffArea').classList.remove('hidden');
+    hideNotice('adminMsg'); renderJobs();
+  }, err => showNotice('adminMsg', err, 'error'));
+}
+function showTab(which) {
+  document.getElementById('newJob').classList.toggle('hidden', which !== 'new');
+  document.getElementById('jobsPanel').classList.toggle('hidden', which !== 'jobs');
+  document.getElementById('revisionPanel').classList.add('hidden');
+  document.getElementById('tabNew').classList.toggle('active', which === 'new');
+  document.getElementById('tabJobs').classList.toggle('active', which === 'jobs');
+}
+function renderJobs() {
+  const q = (val('searchJobs') || '').toLowerCase();
+  const body = document.getElementById('jobsBody'); body.innerHTML = '';
+  jobs.filter(j => (j.client + ' ' + j.project + ' ' + j.reference + ' ' + j.status).toLowerCase().includes(q)).forEach(j => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td></td><td></td><td></td><td></td><td></td><td></td>';
+    tr.children[0].textContent = j.client + ' · ' + j.project;
+    tr.children[1].textContent = j.reference;
+    tr.children[2].textContent = j.createdAt;
+    tr.children[3].textContent = 'V' + j.version;
+    const pill = document.createElement('span');
+    pill.className = 'pill ' + (j.status === 'Approved' ? 'approved' : j.status === 'Revision Requested' ? 'revision' : '');
+    pill.textContent = j.revoked ? 'Link Revoked' : j.status;
+    tr.children[4].appendChild(pill);
+    const actions = document.createElement('div');
+    actions.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap';
+    const add = (cls, text, fn) => { const b = document.createElement('button'); b.className = cls; b.textContent = text; b.onclick = fn; actions.appendChild(b); };
+    add('light', 'OPEN LINK', () => window.open(j.link, '_blank'));
+    if (j.folderUrl) add('light', 'DRIVE FOLDER', () => window.open(j.folderUrl, '_blank'));
+    add('secondary', 'REVISION', () => openRevision(j));
+    if (j.status === 'Approved') add('light', 'PDF REPORT', () => downloadReport(j.jobId));
+    if (!j.revoked) add('danger', 'REVOKE', () => revokeLink(j.jobId));
+    tr.children[5].appendChild(actions);
+    body.appendChild(tr);
+  });
+}
+function openRevision(j) {
+  document.getElementById('revisionJobId').value = j.jobId;
+  document.getElementById('revisionFor').textContent = j.reference + ' · ' + j.client + ' · ' + j.project;
+  document.getElementById('revisionNotes').value = '';
+  document.getElementById('revisionFiles').value = '';
+  document.getElementById('jobsPanel').classList.add('hidden');
+  document.getElementById('newJob').classList.add('hidden');
+  document.getElementById('revisionPanel').classList.remove('hidden');
+  hideNotice('revisionMsg');
+  document.getElementById('revisionLink').classList.add('hidden');
+}
+function closeRevision() {
+  document.getElementById('revisionPanel').classList.add('hidden');
+  document.getElementById('jobsPanel').classList.remove('hidden');
+}
+async function sendRevision() {
+  hideNotice('revisionMsg');
+  const btn = document.getElementById('revisionBtn');
+  const fail = msg => { btn.disabled = false; showNotice('revisionMsg', msg, 'error'); };
+  try {
+    const files = validateSelectedFiles(document.getElementById('revisionFiles'));
+    btn.disabled = true;
+    const uploaded = await uploadArtworkFiles(files, (done, total) => showNotice('revisionMsg', done < total ? 'Saving file ' + (done + 1) + ' of ' + total + ' to Google Drive…' : 'Creating new version…', ''));
+    callServer('uploadRevision', [pin(), val('revisionJobId'), val('revisionNotes'), uploaded], res => {
+      btn.disabled = false;
+      if (!res || !res.link) { fail('The revision was not saved correctly. Please try again.'); return; }
+      const box = document.getElementById('revisionLink'); box.classList.remove('hidden');
+      box.innerHTML = '<p>Revision uploaded. New approval link for version ' + Number(res.version) + ':</p><div class="linkbox" id="newRevisionUrl"></div><div class="actions"><button class="secondary" onclick="copyRevisionLink()">COPY NEW LINK</button></div>';
+      document.getElementById('newRevisionUrl').textContent = res.link;
+      currentLink = res.link;
+      showNotice('revisionMsg', 'New artwork saved. The previous version is archived in Drive and the old link no longer works.', 'success');
+      loadJobs();
+    }, fail);
+  } catch (e) { fail(e.message || String(e)); }
+}
+function copyRevisionLink() {
+  navigator.clipboard.writeText(currentLink)
+    .then(() => showNotice('revisionMsg', 'New link copied.', 'success'))
+    .catch(() => showNotice('revisionMsg', 'Copy failed. Please select and copy the link above.', 'error'));
+}
+function revokeLink(id) {
+  if (!confirm('Revoke this client approval link?')) return;
+  callServer('revokeJobLink', [pin(), id], () => loadJobs(), err => alert(err));
+}
+function downloadReport(id) {
+  callServer('getReportData', [pin(), id], res => {
+    if (!res || !res.base64) { alert('The report could not be loaded.'); return; }
+    const bytes = atob(res.base64), arr = new Uint8Array(bytes.length);
+    for (let i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([arr], {type: 'application/pdf'}));
+    const a = document.createElement('a'); a.href = url; a.download = res.name || 'Approval Report.pdf';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }, err => alert(err));
+}
+
+/* ---------- Client approval page ---------- */
+function initClient() {
+  document.getElementById('internalView').classList.add('hidden');
+  document.getElementById('clientView').classList.remove('hidden');
+  const details = document.getElementById('clientDetails');
+  const list = document.getElementById('clientFiles');
+  const choice = document.getElementById('clientChoice');
+  details.textContent = 'Loading approval details…';
+  list.innerHTML = '<div class="viewer-loading">Loading your artwork previews…</div>';
+  if (!CLIENT_TOKEN) {
+    details.textContent = 'This approval link is missing its access token. Please contact INKPACT.';
+    list.innerHTML = ''; choice.classList.add('hidden'); return;
+  }
+  const failView = msg => {
+    details.textContent = 'Could not load this approval: ' + msg;
+    list.innerHTML = ''; choice.classList.add('hidden');
+    showNotice('clientStatus', 'Please refresh the page. If the problem continues, contact INKPACT.', 'error');
+  };
+  callServer('getClientJob', [CLIENT_TOKEN], job => {
+    if (!job) { failView('no data was returned.'); return; }
+    details.innerHTML = '';
+    const title = document.createElement('h2'); title.textContent = job.project || 'Artwork for review'; details.appendChild(title);
+    const meta = document.createElement('p'); meta.textContent = 'Prepared for ' + (job.clientName || 'Client') + ' · Reference ' + (job.reference || '') + ' · Version ' + job.version; details.appendChild(meta);
+    if (job.company) { const c = document.createElement('p'); c.textContent = job.company; details.appendChild(c); }
+    if (job.description) { const d = document.createElement('p'); d.textContent = job.description; details.appendChild(d); }
+    if (job.instructions) { const i = document.createElement('div'); i.className = 'linkbox'; i.textContent = 'Instructions: ' + job.instructions; details.appendChild(i); }
+    if (job.deadline) { const d = document.createElement('p'); d.textContent = 'Approval deadline: ' + job.deadline; details.appendChild(d); }
+
+    list.innerHTML = '<h2 style="margin-top:24px">Artwork files (' + (job.files || []).length + ')</h2>';
+    if (!Array.isArray(job.files) || !job.files.length) {
+      const empty = document.createElement('div'); empty.className = 'notice error'; empty.style.display = 'block';
+      empty.textContent = 'No artwork files are recorded for this job. Please contact INKPACT so the artwork can be uploaded again.';
+      list.appendChild(empty);
+    } else {
+      job.files.forEach(f => {
+        const row = document.createElement('article'); row.className = 'client-file';
+        const head = document.createElement('div'); head.className = 'client-file-head';
+        const name = document.createElement('strong'); name.textContent = (f.name || 'Artwork') + ' · Version ' + job.version; head.appendChild(name);
+        const format = document.createElement('span'); format.className = 'pill'; format.textContent = f.mimeType === 'application/pdf' ? 'PDF PREVIEW' : 'IMAGE PREVIEW'; head.appendChild(format);
+        row.appendChild(head);
+        const tools = document.createElement('div'); tools.className = 'zoom-tools hidden';
+        const minus = document.createElement('button'); minus.className = 'light'; minus.textContent = '−'; minus.title = 'Zoom out';
+        const reset = document.createElement('button'); reset.className = 'light'; reset.textContent = 'RESET';
+        const plus = document.createElement('button'); plus.className = 'light'; plus.textContent = '+'; plus.title = 'Zoom in';
+        tools.append(minus, reset, plus); row.appendChild(tools);
+        const viewer = document.createElement('div'); viewer.className = 'artwork-viewer';
+        const loading = document.createElement('div'); loading.className = 'viewer-loading'; loading.textContent = 'Loading ' + (f.name || 'artwork') + '…'; viewer.appendChild(loading);
+        row.appendChild(viewer);
+        list.appendChild(row);
+        loadPreview(f.id, f.mimeType, viewer, tools, minus, reset, plus);
+      });
+    }
+    if (job.status === 'Approved') {
+      choice.classList.add('hidden');
+      showNotice('clientStatus', 'This artwork has already been approved. Thank you.', 'success');
+    } else if (job.status === 'Revision Requested') {
+      showNotice('clientStatus', 'INKPACT has received a revision request for this job. The current version is available for review.', '');
+    } else {
+      showNotice('clientStatus', 'Status: Awaiting your approval.', '');
+    }
+  }, failView);
+}
+function base64ToBytes(b64) {
+  const bin = atob(b64), arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return arr;
+}
+async function renderPdf(base64, viewer) {
+  if (!window.pdfjsLib) { viewer.innerHTML = '<div class="viewer-loading">The PDF viewer could not be loaded. Please check your connection and refresh the page.</div>'; return; }
+  try {
+    const pdf = await pdfjsLib.getDocument({data: base64ToBytes(base64)}).promise;
+    viewer.innerHTML = ''; viewer.classList.add('pdf-viewer');
+    for (let n = 1; n <= pdf.numPages; n++) {
+      const page = await pdf.getPage(n);
+      const base = page.getViewport({scale: 1});
+      const vp = page.getViewport({scale: Math.min(3, Math.max(1, 1600 / base.width))});
+      const canvas = document.createElement('canvas'); canvas.className = 'pdf-page';
+      canvas.width = Math.floor(vp.width); canvas.height = Math.floor(vp.height);
+      viewer.appendChild(canvas);
+      await page.render({canvasContext: canvas.getContext('2d'), viewport: vp}).promise;
+    }
+  } catch (e) {
+    viewer.classList.remove('pdf-viewer');
+    viewer.innerHTML = '<div class="viewer-loading">This PDF could not be displayed. Please contact INKPACT.</div>';
+  }
+}
+function loadPreview(id, mime, viewer, tools, minus, reset, plus) {
+  callServer('getArtworkData', [CLIENT_TOKEN, id], res => {
+    if (!res || !res.base64) { viewer.innerHTML = '<div class="viewer-loading">The preview could not be loaded. Please contact INKPACT.</div>'; return; }
+    const type = (res.mimeType || mime || '').toLowerCase();
+    if (type === 'application/pdf') {
+      renderPdf(res.base64, viewer);
+    } else if (type === 'image/png' || type === 'image/jpeg') {
+      viewer.innerHTML = '';
+      tools.classList.remove('hidden');
+      const img = document.createElement('img'); img.alt = 'Artwork preview: ' + res.name; img.draggable = false;
+      img.onerror = () => { viewer.innerHTML = '<div class="viewer-loading">The image preview could not be displayed. Please contact INKPACT.</div>'; tools.classList.add('hidden'); };
+      img.src = 'data:' + type + ';base64,' + res.base64;
+      let zoom = 1;
+      const applyZoom = () => { img.style.transform = 'scale(' + zoom + ')'; };
+      plus.onclick = () => { zoom = Math.min(zoom + 0.2, 3); applyZoom(); };
+      minus.onclick = () => { zoom = Math.max(zoom - 0.2, 0.4); applyZoom(); };
+      reset.onclick = () => { zoom = 1; applyZoom(); viewer.scrollTop = 0; viewer.scrollLeft = 0; };
+      img.addEventListener('contextmenu', e => e.preventDefault());
+      viewer.appendChild(img);
+    } else {
+      viewer.textContent = 'This file type cannot be previewed in the browser.';
+    }
+  }, err => {
+    viewer.innerHTML = '';
+    const msg = document.createElement('div'); msg.className = 'viewer-loading';
+    msg.textContent = 'Could not load preview: ' + err;
+    viewer.appendChild(msg);
+  });
+}
+function showClientForm(mode) {
+  currentMode = mode;
+  document.getElementById('clientFormPanel').classList.remove('hidden');
+  document.getElementById('clientFormTitle').textContent = mode === 'approve' ? 'Confirm artwork approval' : 'Request artwork changes';
+  document.getElementById('approvalFields').classList.toggle('hidden', mode !== 'approve');
+  document.getElementById('revisionFields').classList.toggle('hidden', mode !== 'revision');
+  hideNotice('clientFormMsg');
+  document.getElementById('clientFormPanel').scrollIntoView({behavior: 'smooth'});
+}
+function cancelClientForm() { document.getElementById('clientFormPanel').classList.add('hidden'); }
+function submitClientForm() {
+  const btn = document.getElementById('clientSubmit'); btn.disabled = true;
+  const done = res => {
+    btn.disabled = false;
+    document.getElementById('clientChoice').classList.add('hidden');
+    document.getElementById('clientFormPanel').classList.add('hidden');
+    showNotice('clientStatus', (res && res.message) || 'Thank you. Your response has been recorded.', 'success');
+  };
+  const fail = err => { btn.disabled = false; showNotice('clientFormMsg', err, 'error'); };
+  if (currentMode === 'approve') {
+    const form = {fullName: val('approvalName'), email: val('approvalEmail'), comments: val('approvalComments'), confirmation: document.getElementById('approvalCheck').checked};
+    callServer('submitApproval', [CLIENT_TOKEN, form], done, fail);
+  } else {
+    callServer('submitRevisionRequest', [CLIENT_TOKEN, val('clientFeedback')], done, fail);
+  }
+}
+if (CLIENT_TOKEN) initClient();
+</script>
+</body>
+</html>
